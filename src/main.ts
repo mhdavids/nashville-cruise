@@ -16,12 +16,16 @@ import { createMissions } from "./missions";
 const START = { ...LANDMARKS[0] };
 const player: CarState = { lng: START.lng, lat: START.lat, heading: START.heading!, speed: 0 };
 
+// camera: a close, low chase view so the car reads at realistic scale
+const ZOOM = 18;
+const PITCH = 66;
+
 const map = new maplibregl.Map({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/liberty",
   center: [START.lng, START.lat],
-  zoom: 16.5,
-  pitch: 60,
+  zoom: ZOOM,
+  pitch: PITCH,
   bearing: START.heading!,
   interactive: false,
   maxPitch: 75,
@@ -45,6 +49,52 @@ function closestOnSeg(px: number, py: number, ax: number, ay: number, bx: number
 }
 function blendAngle(a: number, b: number, t: number) {
   return (a + (((b - a + 540) % 360) - 180) * t + 360) % 360;
+}
+
+// ---- player car sprite (a flat, map-aligned symbol, like the AI cars) ----
+function playerFeature(): any {
+  return { type: "Feature", properties: { bearing: player.heading }, geometry: { type: "Point", coordinates: [player.lng, player.lat] } };
+}
+function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+function makePlayerIcon(): any {
+  const w = 34, h = 60;
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext("2d")!;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = "rgba(0,0,0,0.30)";
+  c.beginPath();
+  c.ellipse(w / 2, h - 8, 14, 6, 0, 0, 7);
+  c.fill();
+  c.fillStyle = "#e23330";
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = 2.5;
+  rr(c, 5, 5, 24, 50, 10);
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#b8201d";
+  rr(c, 10, 23, 14, 17, 5);
+  c.fill();
+  c.fillStyle = "#1b1d27";
+  rr(c, 9, 10, 16, 10, 4);
+  c.fill();
+  rr(c, 9, 42, 16, 9, 4);
+  c.fill();
+  c.fillStyle = "#fff6cf";
+  c.beginPath();
+  c.arc(10, 7, 2.2, 0, 7);
+  c.arc(24, 7, 2.2, 0, 7);
+  c.fill();
+  return c.getImageData(0, 0, w, h);
 }
 
 // ---- world cache, harvested from the loaded vector tiles ----
@@ -148,7 +198,7 @@ function snapSpawn(preferred?: number) {
 }
 
 function respawn(preferred?: number) {
-  map.jumpTo({ center: [player.lng, player.lat], bearing: player.heading, pitch: 60, zoom: 16.5 });
+  map.jumpTo({ center: [player.lng, player.lat], bearing: player.heading, pitch: PITCH, zoom: ZOOM });
   map.once("idle", () => {
     harvest();
     snapSpawn(preferred);
@@ -303,6 +353,30 @@ map.on("load", () => {
   const ctx: Ctx = { map, player, landmarks: LANDMARKS, roadSegs: () => roadSegs, nearestRoad, inAnyBuilding, flashPlace };
   traffic = createTraffic(ctx);
   missions = createMissions(ctx);
+
+  // the player's car — a real, ground-aligned sprite on top of traffic
+  map.addImage("player-car", makePlayerIcon(), { pixelRatio: 2 });
+  map.addSource("player", { type: "geojson", data: playerFeature() });
+  map.addLayer({
+    id: "player-car",
+    type: "symbol",
+    source: "player",
+    layout: {
+      "icon-image": "player-car",
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.45, 18, 1.0, 19.5, 1.6],
+      "icon-rotate": ["get", "bearing"],
+      "icon-rotation-alignment": "map",
+      "icon-pitch-alignment": "map",
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+    },
+  });
+
+  // chase framing: push the car toward the lower third so more road shows ahead
+  const setPad = () => map.setPadding({ top: Math.round(window.innerHeight * 0.3), bottom: 0, left: 0, right: 0 });
+  setPad();
+  addEventListener("resize", setPad);
+
   applyTheme(map, "day");
 
   map.once("idle", () => {
@@ -395,7 +469,8 @@ function loop(now: number) {
   traffic?.update(dt);
   missions?.update(dt);
 
-  map.jumpTo({ center: [player.lng, player.lat], bearing: player.heading, pitch: 60, zoom: 16.5 });
+  map.jumpTo({ center: [player.lng, player.lat], bearing: player.heading, pitch: PITCH, zoom: ZOOM });
+  (map.getSource("player") as any)?.setData(playerFeature());
   mphEl.textContent = String(Math.round(Math.abs(player.speed) * 2.23694));
   if (!missions?.active()) checkProximity();
   requestAnimationFrame(loop);
