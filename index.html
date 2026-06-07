@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Nashville Cruise</title>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <!-- car sits at the focal point; the world moves under it -->
+    <div id="car-layer">
+      <div id="car">
+        <svg width="44" height="74" viewBox="0 0 44 74" aria-hidden="true">
+          <ellipse cx="22" cy="68" rx="17" ry="6" fill="rgba(0,0,0,0.25)" />
+          <rect x="6" y="4" width="32" height="64" rx="13" fill="#d12e2e" stroke="#7a1414" stroke-width="2" />
+          <rect x="13" y="29" width="18" height="13" fill="#b02525" />
+          <rect x="11" y="11" width="22" height="16" rx="6" fill="#22232e" />
+          <rect x="11" y="44" width="22" height="13" rx="5" fill="#22232e" />
+          <rect x="2" y="14" width="6" height="14" rx="2" fill="#0c0c0f" />
+          <rect x="36" y="14" width="6" height="14" rx="2" fill="#0c0c0f" />
+          <rect x="2" y="46" width="6" height="14" rx="2" fill="#0c0c0f" />
+          <rect x="36" y="46" width="6" height="14" rx="2" fill="#0c0c0f" />
+          <circle cx="13" cy="7" r="2.2" fill="#fff6cf" />
+          <circle cx="31" cy="7" r="2.2" fill="#fff6cf" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- mission direction pointer -->
+    <div id="nav-arrow" aria-hidden="true">
+      <svg width="54" height="54" viewBox="0 0 54 54">
+        <circle cx="27" cy="27" r="25" fill="rgba(18,20,30,0.78)" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" />
+        <path d="M27 8 L37 32 L27 26 L17 32 Z" fill="#ffd84d" />
+      </svg>
+    </div>
+
+    <div id="hud">
+      <div id="title">🎸 NASHVILLE CRUISE</div>
+      <div class="hint">
+        <b>↑ / W</b> gas · <b>↓ / S</b> brake · <b>← → / A D</b> steer · <b>R</b> reset · <b>N</b> night
+      </div>
+      <div class="row">
+        <label class="warp">Warp&nbsp;
+          <select id="warp"></select>
+        </label>
+        <button id="theme-btn" class="btn">🌙 Night</button>
+      </div>
+    </div>
+
+    <!-- mission launcher -->
+    <div id="mission-dock">
+      <span class="dock-label">Missions</span>
+      <button id="m-delivery" class="btn">🚕 Delivery</button>
+      <button id="m-timetrial" class="btn">⏱️ Time Trial</button>
+      <button id="m-scavenger" class="btn">🔎 Scavenger</button>
+    </div>
+
+    <!-- active mission objective -->
+    <div id="mission-panel">
+      <div id="mission-title">Mission</div>
+      <div id="mission-objective">—</div>
+      <div id="mission-meta">—</div>
+      <button id="mission-end" class="btn small">✕ End mission</button>
+    </div>
+
+    <div id="speedo"><span id="mph">0</span><small>MPH</small></div>
+    <div id="place"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
